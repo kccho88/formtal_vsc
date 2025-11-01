@@ -1,8 +1,8 @@
 {
   "name": "formtal-planner",
   "version": "1.0.0",
-  "description": "Franklin Planner 스타일의 현대적인 웹 기반 다이어리 애플리케이션",
-  "homepage": ".",
+  "description": "Professional Digital Planner App - 전문 플래너 이미지를 기반으로 한 고급스러운 디지털 플래너",   
+  "homepage": "https://kccho88.github.io/formtal_vsc",
   "main": "src/index.js",
   "keywords": [
     "planner",
@@ -13,16 +13,18 @@
     "productivity",
     "planning",
     "schedule",
-    "todo"
+    "todo",
+    "digital-planner",
+    "formtal"
   ],
-  "author": "Your Name",
+  "author": "kccho88 <kccho88@gmail.com>",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/yourusername/formtal-planner.git"
+    "url": "https://github.com/kccho88/formtal_vsc.git"
   },
   "bugs": {
-    "url": "https://github.com/yourusername/formtal-planner/issues"
+    "url": "https://github.com/kccho88/formtal_vsc/issues"
   },
   "dependencies": {
     "lucide-react": "^0.552.0",
@@ -36,7 +38,8 @@
     "build": "react-scripts build",
     "test": "react-scripts test",
     "eject": "react-scripts eject",
-    "deploy": "npm run build && echo 'Build completed! Ready for deployment.'"
+    "predeploy": "npm run build",
+    "deploy": "gh-pages -d build"
   },
   "eslintConfig": {
     "extends": [
@@ -61,6 +64,7 @@
     "@testing-library/react": "^16.3.0",
     "@testing-library/user-event": "^13.5.0",
     "autoprefixer": "^10.4.21",
+    "gh-pages": "^6.3.0",
     "postcss": "^8.5.6",
     "tailwindcss": "^4.1.16"
   }
