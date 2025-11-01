@@ -1,0 +1,15 @@
+{
+  "files": {
+    "main.css": "/formtal_vsc/static/css/main.099785de.css",
+    "main.js": "/formtal_vsc/static/js/main.cb344f83.js",
+    "static/js/453.94569ea7.chunk.js": "/formtal_vsc/static/js/453.94569ea7.chunk.js",
+    "index.html": "/formtal_vsc/index.html",
+    "main.099785de.css.map": "/formtal_vsc/static/css/main.099785de.css.map",
+    "main.cb344f83.js.map": "/formtal_vsc/static/js/main.cb344f83.js.map",
+    "453.94569ea7.chunk.js.map": "/formtal_vsc/static/js/453.94569ea7.chunk.js.map"
+  },
+  "entrypoints": [
+    "static/css/main.099785de.css",
+    "static/js/main.cb344f83.js"
+  ]
+}
