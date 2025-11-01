@@ -1,4 +1,32 @@
 import React, { useState, useEffect } from 'react';
+import { 
+  BookOpen, 
+  Target, 
+  CheckSquare, 
+  Calendar, 
+  FileText, 
+  Search, 
+  Download, 
+  ChevronLeft, 
+  ChevronRight, 
+  Plus,
+  X,
+  Quote,
+  TrendingUp,
+  Sparkles,
+  Crown,
+  Award,
+  Star,
+  Zap,
+  Gem,
+  Calendar as CalendarIcon,
+  Home,
+  CalendarDays,
+  Notebook,
+  Clock,
+  Eye,
+  MapPin
+} from 'lucide-react';
 import { StorageService } from './services/storage';
 import './index.css';
 
@@ -6,10 +34,15 @@ function App() {
   const [currentDate, setCurrentDate] = useState(
     new Date().toISOString().split('T')[0]
   );
+  const [activeView, setActiveView] = useState('daily');
   const [dailyGoal, setDailyGoal] = useState('');
   const [todos, setTodos] = useState([]);
   const [schedules, setSchedules] = useState([]);
   const [memo, setMemo] = useState('');
+  const [yearlyPlans, setYearlyPlans] = useState({});
+  const [monthlyGoals, setMonthlyGoals] = useState('');
+  const [vision, setVision] = useState('');
+  const [notes, setNotes] = useState('');
   const [newTodo, setNewTodo] = useState('');
   const [newScheduleTime, setNewScheduleTime] = useState('');
   const [newScheduleTitle, setNewScheduleTitle] = useState('');
@@ -17,13 +50,28 @@ function App() {
   const [searchResults, setSearchResults] = useState([]);
   const [showSearch, setShowSearch] = useState(false);
 
-  // 날짜별 데이터 로드
+  // 뷰 옵션
+  const viewOptions = [
+    { id: 'yearly', name: 'YEARLY', icon: Calendar, color: 'from-blue-500 to-blue-600' },
+    { id: 'guide', name: 'GUIDE', icon: BookOpen, color: 'from-purple-500 to-purple-600' },
+    { id: 'vision', name: 'VISION', icon: Eye, color: 'from-indigo-500 to-indigo-600' },
+    { id: 'monthly', name: 'MONTHLY', icon: CalendarDays, color: 'from-green-500 to-green-600' },
+    { id: 'future', name: 'FUTURE', icon: Clock, color: 'from-orange-500 to-orange-600' },
+    { id: 'note', name: 'NOTE', icon: Notebook, color: 'from-gray-500 to-gray-600' },
+    { id: 'daily', name: 'DAILY', icon: Home, color: 'from-red-500 to-red-600' }
+  ];
+
+  // 데이터 로드
   useEffect(() => {
     const data = StorageService.getDateData(currentDate);
-    setDailyGoal(data.dailyGoal);
-    setTodos(data.todos);
-    setSchedules(data.schedules);
-    setMemo(data.memo);
+    setDailyGoal(data.dailyGoal || '');
+    setTodos(data.todos || []);
+    setSchedules(data.schedules || []);
+    setMemo(data.memo || '');
+    setYearlyPlans(data.yearlyPlans || {});
+    setMonthlyGoals(data.monthlyGoals || '');
+    setVision(data.vision || '');
+    setNotes(data.notes || '');
   }, [currentDate]);
 
   // 데이터 저장
@@ -33,15 +81,19 @@ function App() {
         dailyGoal,
         todos,
         schedules,
-        memo
+        memo,
+        yearlyPlans,
+        monthlyGoals,
+        vision,
+        notes
       });
     };
 
-    const timeoutId = setTimeout(saveData, 1000); // 1초 지연 후 저장
+    const timeoutId = setTimeout(saveData, 1000);
     return () => clearTimeout(timeoutId);
-  }, [currentDate, dailyGoal, todos, schedules, memo]);
+  }, [currentDate, dailyGoal, todos, schedules, memo, yearlyPlans, monthlyGoals, vision, notes]);
 
-  // 할 일 추가
+  // 기본 함수들
   const addTodo = () => {
     if (newTodo.trim()) {
       const todo = {
@@ -55,19 +107,16 @@ function App() {
     }
   };
 
-  // 할 일 완료 토글
   const toggleTodo = (id) => {
     setTodos(todos.map(todo => 
       todo.id === id ? { ...todo, completed: !todo.completed } : todo
     ));
   };
 
-  // 할 일 삭제
   const deleteTodo = (id) => {
     setTodos(todos.filter(todo => todo.id !== id));
   };
 
-  // 일정 추가
   const addSchedule = () => {
     if (newScheduleTime && newScheduleTitle.trim()) {
       const schedule = {
@@ -81,12 +130,10 @@ function App() {
     }
   };
 
-  // 일정 삭제
   const deleteSchedule = (id) => {
     setSchedules(schedules.filter(schedule => schedule.id !== id));
   };
 
-  // 검색 기능
   const handleSearch = () => {
     if (searchKeyword.trim()) {
       const results = StorageService.searchData(searchKeyword);
@@ -98,7 +145,6 @@ function App() {
     }
   };
 
-  // 검색 결과에서 날짜 선택
   const selectSearchDate = (date) => {
     setCurrentDate(date);
     setShowSearch(false);
@@ -106,17 +152,16 @@ function App() {
     setSearchResults([]);
   };
 
-  // 데이터 내보내기
   const exportData = () => {
     StorageService.exportData();
   };
 
-  // 완료율 계산
-  const completionRate = todos.length > 0 
-    ? Math.round((todos.filter(todo => todo.completed).length / todos.length) * 100)
-    : 0;
+  const navigateDate = (direction) => {
+    const date = new Date(currentDate);
+    date.setDate(date.getDate() + direction);
+    setCurrentDate(date.toISOString().split('T')[0]);
+  };
 
-  // 날짜 포맷팅
   const formatDate = (dateStr) => {
     const date = new Date(dateStr);
     const options = { 
@@ -128,261 +173,374 @@ function App() {
     return date.toLocaleDateString('ko-KR', options);
   };
 
-  // 명언 목록
-  const quotes = [
-    { text: "계획 없는 목표는 단지 바람일 뿐이다.", author: "앙투안 드 생텍쥐페리" },
-    { text: "오늘 할 수 있는 일을 내일로 미루지 말라.", author: "벤자민 프랭클린" },
-    { text: "성공은 준비와 기회가 만나는 지점이다.", author: "바비 언서" },
-    { text: "시간을 관리하는 것은 삶을 관리하는 것이다.", author: "피터 드러커" },
-    { text: "하루하루가 인생이다.", author: "법정" }
-  ];
+  const completionRate = todos.length > 0 
+    ? Math.round((todos.filter(todo => todo.completed).length / todos.length) * 100)
+    : 0;
 
-  // 오늘의 명언 선택
-  const getTodayQuote = () => {
-    const dateNumber = new Date(currentDate).getTime();
-    const index = Math.floor(dateNumber / (1000 * 60 * 60 * 24)) % quotes.length;
-    return quotes[index];
-  };
+  // 년도와 월 정보
+  const currentYear = new Date(currentDate).getFullYear();
+  const currentMonth = new Date(currentDate).getMonth() + 1;
+  const currentDay = new Date(currentDate).getDate();
 
-  const todayQuote = getTodayQuote();
+  // 렌더링 함수들
+  const renderYearlyView = () => (
+    <div className="planner-layout">
+      <div className="planner-header-section">
+        <div className="planner-year-header">
+          <h1 className="planner-year-title">{currentYear} YEARLY PLAN</h1>
+        </div>
+      </div>
+      
+      <div className="yearly-grid">
+        {Array.from({ length: 12 }, (_, i) => {
+          const monthNum = i + 1;
+          const monthName = new Date(currentYear, i).toLocaleDateString('ko-KR', { month: 'long' });
+          
+          return (
+            <div key={monthNum} className="yearly-month-card">
+              <div className="month-header">
+                <span className="month-number">{monthNum}</span>
+                <span className="month-name">{monthName}</span>
+              </div>
+              <div className="month-content">
+                <textarea
+                  value={yearlyPlans[monthNum] || ''}
+                  onChange={(e) => setYearlyPlans({...yearlyPlans, [monthNum]: e.target.value})}
+                  placeholder="이 달의 주요 목표와 계획을 작성하세요..."
+                  className="month-textarea"
+                />
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
 
-  return (
-    <div className="min-h-screen bg-ivory-50 font-noto">
-      {/* 헤더 */}
-      <header className="bg-white shadow-lg border-b border-ivory-200 sticky top-0 z-50">
-        <div className="container mx-auto px-4 py-4">
-          <div className="flex flex-col md:flex-row items-center justify-between gap-4">
-            <div className="flex items-center gap-2">
-              <span className="text-2xl">���</span>
-              <h1 className="text-xl font-bold text-ivory-800">폼탈 플래너</h1>
+  const renderVisionView = () => (
+    <div className="planner-layout">
+      <div className="planner-header-section">
+        <div className="planner-year-header">
+          <h1 className="planner-year-title">{currentYear} VISION</h1>
+          <p className="planner-subtitle">가치 / 역할 / 사명 / 목표</p>
+        </div>
+      </div>
+      
+      <div className="vision-grid">
+        {Array.from({ length: 4 }, (_, i) => (
+          <div key={i} className="vision-card">
+            <div className="vision-header">
+              <div className="vision-icon">
+                <div className="vision-circle">
+                  <Star className="w-6 h-6 text-gold-600" />
+                </div>
+              </div>
+              <div className="vision-labels">
+                <div className="vision-label">가치 / 역할 / 사명영역 :</div>
+                <div className="vision-purpose">목표 달성을 위한 원칙영역 :</div>
+              </div>
+            </div>
+            <div className="vision-content">
+              <textarea
+                className="vision-textarea"
+                placeholder="핵심 가치와 목표를 작성하세요..."
+              />
+            </div>
+            <div className="vision-footer">
+              <div className="vision-footer-left">
+                <label>순서</label>
+                <input type="text" className="vision-order" placeholder="우선순위" />
+              </div>
+              <div className="vision-footer-right">
+                <label>기한</label>
+                <input type="text" className="vision-deadline" placeholder="목표 기한" />
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+
+  const renderMonthlyView = () => (
+    <div className="planner-layout">
+      <div className="planner-header-section">
+        <div className="monthly-header">
+          <h1 className="monthly-title">{currentMonth}월</h1>
+          <p className="monthly-period">{currentYear}. 12. 29 ~ {currentYear}. 1. 4</p>
+        </div>
+      </div>
+      
+      <div className="monthly-layout">
+        <div className="monthly-left">
+          <div className="monthly-calendar-section">
+            <div className="calendar-grid-monthly">
+              <div className="calendar-weekdays">
+                {['일', '월', '화', '수', '목', '금', '토'].map(day => (
+                  <div key={day} className="weekday-cell">{day}</div>
+                ))}
+              </div>
+              <div className="calendar-days-grid">
+                {Array.from({ length: 35 }, (_, i) => (
+                  <div key={i} className="calendar-day-cell">
+                    <span className="day-number">{i + 1}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+          
+          <div className="monthly-sections">
+            <div className="monthly-section">
+              <div className="section-header-red">
+                <span className="section-number">1</span>
+                <span className="section-title">목표달성</span>
+              </div>
+              <textarea className="section-textarea" placeholder="이달의 주요 목표를 작성하세요..." />
             </div>
             
-            <div className="flex items-center gap-4">
-              <input
-                type="date"
-                value={currentDate}
-                onChange={(e) => setCurrentDate(e.target.value)}
-                className="px-3 py-2 border border-ivory-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-ivory-500"
-              />
-              <span className="text-lg font-medium text-ivory-800">
-                {formatDate(currentDate)}
-              </span>
+            <div className="monthly-section">
+              <div className="section-header-blue">
+                <span className="section-number">2</span>
+                <span className="section-title">금요일</span>
+              </div>
+              <textarea className="section-textarea" placeholder="금요일 계획을 작성하세요..." />
             </div>
+          </div>
+        </div>
+        
+        <div className="monthly-right">
+          <div className="weekly-compass">
+            <div className="compass-header">Weekly Compass</div>
+            <div className="compass-content">
+              <div className="compass-item">
+                <label>한주의 목표</label>
+                <input type="text" className="compass-input" />
+              </div>
+              <div className="compass-item">
+                <label>건강(운동)</label>
+                <input type="text" className="compass-input" />
+              </div>
+              <div className="compass-item">
+                <label>관계</label>
+                <input type="text" className="compass-input" />
+              </div>
+              <div className="compass-item">
+                <label>경력</label>
+                <input type="text" className="compass-input" />
+              </div>
+              <div className="compass-item">
+                <label>경제(돈완)</label>
+                <input type="text" className="compass-input" />
+              </div>
+              <div className="compass-item">
+                <label>여가</label>
+                <input type="text" className="compass-input" />
+              </div>
+              <div className="compass-item">
+                <label>학습</label>
+                <input type="text" className="compass-input" />
+              </div>
+            </div>
+            
+            <div className="note-section">
+              <label>NOTE</label>
+              <textarea className="note-textarea" placeholder="주간 노트를 작성하세요..."></textarea>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
 
-            {/* 검색 및 액션 버튼 */}
-            <div className="flex items-center gap-2">
-              <div className="relative">
+  const renderDailyView = () => (
+    <div className="planner-layout">
+      <div className="planner-header-section">
+        <div className="daily-header">
+          <div className="daily-date-section">
+            <div className="date-large">{currentDay}</div>
+            <div className="date-info">
+              <div className="weekday">{new Date(currentDate).toLocaleDateString('ko-KR', { weekday: 'long' })}</div>
+              <div className="month-year">{currentMonth}월 {currentYear}</div>
+            </div>
+          </div>
+          <div className="daily-quote">
+            <p className="quote-text">성취는 경지 안의 일관이 순전히 어치되며 극는 적설 찬 단품도</p>
+            <p className="quote-author">— 이화경 대표</p>
+          </div>
+        </div>
+      </div>
+      
+      <div className="daily-content">
+        <div className="daily-left">
+          <div className="daily-section">
+            <div className="section-label">목표달성 진보</div>
+            <textarea 
+              value={dailyGoal}
+              onChange={(e) => setDailyGoal(e.target.value)}
+              className="daily-textarea"
+              placeholder="오늘의 목표를 작성하세요..."
+            />
+          </div>
+          
+          <div className="daily-schedule">
+            <div className="time-slots">
+              {['AM', ...Array.from({length: 12}, (_, i) => `${i + 1}`), 'PM', ...Array.from({length: 12}, (_, i) => `${i + 1}`)]
+                .map((time, index) => (
+                  <div key={index} className="time-slot">
+                    <div className="time-label">{time}</div>
+                    <div className="time-content">
+                      {schedules
+                        .filter(schedule => {
+                          const hour = parseInt(schedule.time.split(':')[0]);
+                          if (time === 'AM') return hour < 12;
+                          if (time === 'PM') return hour >= 12;
+                          if (index <= 12) return hour === parseInt(time) && hour < 12;
+                          return hour === parseInt(time) && hour >= 12;
+                        })
+                        .map(schedule => (
+                          <div key={schedule.id} className="schedule-item-daily">
+                            <span>{schedule.title}</span>
+                            <button onClick={() => deleteSchedule(schedule.id)} className="delete-btn-small">
+                              <X className="w-3 h-3" />
+                            </button>
+                          </div>
+                        ))
+                      }
+                    </div>
+                  </div>
+                ))
+              }
+            </div>
+          </div>
+        </div>
+        
+        <div className="daily-right">
+          <div className="daily-goals-section">
+            <div className="goals-header">오늘의 주요성과</div>
+            <div className="goals-content">
+              <div className="add-todo-section">
                 <input
                   type="text"
-                  value={searchKeyword}
-                  onChange={(e) => setSearchKeyword(e.target.value)}
-                  placeholder="검색..."
-                  className="px-3 py-2 border border-ivory-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-ivory-500"
-                  onKeyPress={(e) => e.key === 'Enter' && handleSearch()}
+                  value={newTodo}
+                  onChange={(e) => setNewTodo(e.target.value)}
+                  placeholder="새로운 할 일을 입력하세요..."
+                  className="todo-input-daily"
+                  onKeyPress={(e) => e.key === 'Enter' && addTodo()}
                 />
-                <button
-                  onClick={handleSearch}
-                  className="absolute right-2 top-1/2 transform -translate-y-1/2 text-ivory-600 hover:text-ivory-800"
-                >
-                  ���
+                <button onClick={addTodo} className="add-btn-daily">
+                  <Plus className="w-4 h-4" />
                 </button>
               </div>
               
-              <button
-                onClick={exportData}
-                className="px-3 py-2 bg-ivory-600 text-white rounded-lg hover:bg-ivory-700 transition-colors"
-                title="데이터 내보내기"
-              >
-                ���
+              <div className="todos-list">
+                {todos.map((todo) => (
+                  <div key={todo.id} className="todo-item-daily">
+                    <input
+                      type="checkbox"
+                      checked={todo.completed}
+                      onChange={() => toggleTodo(todo.id)}
+                      className="todo-checkbox-daily"
+                    />
+                    <span className={`todo-text-daily ${todo.completed ? 'completed' : ''}`}>
+                      {todo.text}
+                    </span>
+                    <button onClick={() => deleteTodo(todo.id)} className="delete-btn-small">
+                      <X className="w-3 h-3" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+          
+          <div className="daily-add-schedule">
+            <div className="add-schedule-form">
+              <input
+                type="time"
+                value={newScheduleTime}
+                onChange={(e) => setNewScheduleTime(e.target.value)}
+                className="time-input-daily"
+              />
+              <input
+                type="text"
+                value={newScheduleTitle}
+                onChange={(e) => setNewScheduleTitle(e.target.value)}
+                placeholder="일정 제목"
+                className="schedule-input-daily"
+                onKeyPress={(e) => e.key === 'Enter' && addSchedule()}
+              />
+              <button onClick={addSchedule} className="add-btn-daily">
+                <Plus className="w-4 h-4" />
               </button>
             </div>
           </div>
+        </div>
+      </div>
+    </div>
+  );
 
-          {/* 검색 결과 */}
-          {showSearch && searchResults.length > 0 && (
-            <div className="mt-4 bg-white border border-ivory-200 rounded-lg shadow-lg max-h-60 overflow-y-auto">
-              <div className="p-3 border-b border-ivory-200 font-semibold text-ivory-800">
-                검색 결과 ({searchResults.length}개)
-              </div>
-              {searchResults.map((result, index) => (
-                <div 
-                  key={index}
-                  onClick={() => selectSearchDate(result.date)}
-                  className="p-3 border-b border-ivory-100 hover:bg-ivory-50 cursor-pointer"
+  const renderCurrentView = () => {
+    switch (activeView) {
+      case 'yearly': return renderYearlyView();
+      case 'vision': return renderVisionView();
+      case 'monthly': return renderMonthlyView();
+      case 'daily': return renderDailyView();
+      case 'guide': return <div className="planner-layout"><div className="coming-soon">Guide 페이지 준비 중입니다.</div></div>;
+      case 'future': return <div className="planner-layout"><div className="coming-soon">Future 페이지 준비 중입니다.</div></div>;
+      case 'note': return <div className="planner-layout"><div className="coming-soon">Note 페이지 준비 중입니다.</div></div>;
+      default: return renderDailyView();
+    }
+  };
+
+  return (
+    <div className="planner-app">
+      {/* 상단 네비게이션 */}
+      <header className="planner-nav">
+        <div className="nav-content">
+          <div className="nav-tabs">
+            {viewOptions.map(view => {
+              const IconComponent = view.icon;
+              return (
+                <button
+                  key={view.id}
+                  onClick={() => setActiveView(view.id)}
+                  className={`nav-tab ${activeView === view.id ? 'active' : ''}`}
                 >
-                  <div className="font-medium text-ivory-800">{formatDate(result.date)}</div>
-                  <div className="text-sm text-ivory-600 truncate">
-                    {result.dailyGoal && `목표: ${result.dailyGoal}`}
-                    {result.memo && ` | 메모: ${result.memo}`}
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
+                  <span className="nav-tab-text">{view.name}</span>
+                </button>
+              );
+            })}
+          </div>
+          
+          <div className="nav-actions">
+            {activeView === 'daily' && (
+              <div className="date-navigation">
+                <button onClick={() => navigateDate(-1)} className="nav-btn">
+                  <ChevronLeft className="w-4 h-4" />
+                </button>
+                <input
+                  type="date"
+                  value={currentDate}
+                  onChange={(e) => setCurrentDate(e.target.value)}
+                  className="date-input-nav"
+                />
+                <button onClick={() => navigateDate(1)} className="nav-btn">
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              </div>
+            )}
+            
+            <button onClick={exportData} className="export-btn">
+              <Download className="w-4 h-4" />
+            </button>
+          </div>
         </div>
       </header>
 
       {/* 메인 콘텐츠 */}
-      <main className="container mx-auto px-4 py-6">
-        <div className="max-w-6xl mx-auto space-y-6">
-          {/* 오늘의 명언 */}
-          <div className="bg-white rounded-lg shadow-lg p-6 text-center border border-ivory-200 paper-texture">
-            <blockquote className="text-lg italic text-ivory-700 mb-2">
-              "{todayQuote.text}"
-            </blockquote>
-            <cite className="text-sm text-ivory-500">- {todayQuote.author} -</cite>
-          </div>
-
-          {/* 메인 콘텐츠 그리드 */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            {/* 좌측: 목표 및 할 일 */}
-            <div className="space-y-6">
-              {/* 오늘의 목표 */}
-              <div className="bg-white rounded-lg shadow-paper p-6 border border-ivory-200">
-                <h2 className="text-xl font-bold text-ivory-800 mb-4 flex items-center gap-2">
-                  ��� <span>오늘의 목표</span>
-                </h2>
-                <textarea
-                  value={dailyGoal}
-                  onChange={(e) => setDailyGoal(e.target.value)}
-                  placeholder="오늘 달성하고 싶은 목표를 작성하세요..."
-                  className="w-full h-24 p-3 border border-ivory-300 rounded-md resize-none focus:outline-none focus:ring-2 focus:ring-ivory-500 bg-ivory-50"
-                />
-              </div>
-
-              {/* 할 일 목록 */}
-              <div className="bg-white rounded-lg shadow-paper p-6 border border-ivory-200">
-                <h2 className="text-xl font-bold text-ivory-800 mb-4 flex items-center gap-2">
-                  ��� <span>할 일 목록</span>
-                </h2>
-                
-                {/* 할 일 추가 */}
-                <div className="flex gap-2 mb-4">
-                  <input
-                    type="text"
-                    value={newTodo}
-                    onChange={(e) => setNewTodo(e.target.value)}
-                    placeholder="새로운 할 일을 입력하세요..."
-                    className="flex-1 p-3 border border-ivory-300 rounded-md focus:outline-none focus:ring-2 focus:ring-ivory-500 bg-ivory-50"
-                    onKeyPress={(e) => e.key === 'Enter' && addTodo()}
-                  />
-                  <button
-                    onClick={addTodo}
-                    className="px-4 py-2 bg-ivory-600 text-white rounded-md hover:bg-ivory-700 transition-colors"
-                  >
-                    추가
-                  </button>
-                </div>
-
-                {/* 할 일 목록 */}
-                <div className="space-y-2">
-                  {todos.map((todo) => (
-                    <div key={todo.id} className="flex items-center gap-3 p-3 bg-ivory-50 rounded-md border border-ivory-200">
-                      <input
-                        type="checkbox"
-                        checked={todo.completed}
-                        onChange={() => toggleTodo(todo.id)}
-                        className="w-5 h-5 text-ivory-600 rounded focus:ring-ivory-500"
-                      />
-                      <span className={`flex-1 ${todo.completed ? 'line-through text-ivory-500' : 'text-ivory-800'}`}>
-                        {todo.text}
-                      </span>
-                      <button
-                        onClick={() => deleteTodo(todo.id)}
-                        className="text-red-500 hover:text-red-700 px-2 py-1 text-sm"
-                      >
-                        삭제
-                      </button>
-                    </div>
-                  ))}
-                </div>
-
-                {/* 완료율 */}
-                {todos.length > 0 && (
-                  <div className="mt-4">
-                    <div className="flex justify-between text-sm text-ivory-600 mb-1">
-                      <span>완료율</span>
-                      <span>{completionRate}%</span>
-                    </div>
-                    <div className="w-full bg-ivory-200 rounded-full h-3">
-                      <div 
-                        className="bg-ivory-600 h-3 rounded-full transition-all duration-300"
-                        style={{ width: `${completionRate}%` }}
-                      ></div>
-                    </div>
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {/* 우측: 일정표 및 메모 */}
-            <div className="space-y-6">
-              {/* 시간별 일정표 */}
-              <div className="bg-white rounded-lg shadow-paper p-6 border border-ivory-200">
-                <h2 className="text-xl font-bold text-ivory-800 mb-4 flex items-center gap-2">
-                  ��� <span>시간별 일정</span>
-                </h2>
-                
-                {/* 일정 추가 */}
-                <div className="flex gap-2 mb-4">
-                  <input
-                    type="time"
-                    value={newScheduleTime}
-                    onChange={(e) => setNewScheduleTime(e.target.value)}
-                    className="p-3 border border-ivory-300 rounded-md focus:outline-none focus:ring-2 focus:ring-ivory-500 bg-ivory-50"
-                  />
-                  <input
-                    type="text"
-                    value={newScheduleTitle}
-                    onChange={(e) => setNewScheduleTitle(e.target.value)}
-                    placeholder="일정 제목을 입력하세요..."
-                    className="flex-1 p-3 border border-ivory-300 rounded-md focus:outline-none focus:ring-2 focus:ring-ivory-500 bg-ivory-50"
-                    onKeyPress={(e) => e.key === 'Enter' && addSchedule()}
-                  />
-                  <button
-                    onClick={addSchedule}
-                    className="px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 transition-colors"
-                  >
-                    추가
-                  </button>
-                </div>
-
-                {/* 일정 목록 */}
-                <div className="space-y-2">
-                  {schedules
-                    .sort((a, b) => a.time.localeCompare(b.time))
-                    .map((schedule) => (
-                      <div key={schedule.id} className="flex items-center gap-3 p-3 bg-ivory-50 rounded-md border border-ivory-200">
-                        <span className="font-mono text-sm text-green-600 min-w-[60px] font-bold">
-                          {schedule.time}
-                        </span>
-                        <span className="flex-1 text-ivory-800">{schedule.title}</span>
-                        <button
-                          onClick={() => deleteSchedule(schedule.id)}
-                          className="text-red-500 hover:text-red-700 px-2 py-1 text-sm"
-                        >
-                          삭제
-                        </button>
-                      </div>
-                    ))}
-                </div>
-              </div>
-
-              {/* 메모 */}
-              <div className="bg-white rounded-lg shadow-paper p-6 border border-ivory-200">
-                <h2 className="text-xl font-bold text-ivory-800 mb-4 flex items-center gap-2">
-                  ��� <span>메모</span>
-                </h2>
-                <textarea
-                  value={memo}
-                  onChange={(e) => setMemo(e.target.value)}
-                  placeholder="오늘의 메모를 자유롭게 작성하세요..."
-                  className="w-full h-32 p-3 border border-ivory-300 rounded-md resize-none focus:outline-none focus:ring-2 focus:ring-ivory-500 bg-ivory-50"
-                />
-              </div>
-            </div>
-          </div>
-        </div>
+      <main className="planner-main">
+        {renderCurrentView()}
       </main>
     </div>
   );
